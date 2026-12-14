@@ -33,9 +33,10 @@ def start_print(url, filename):
 def register_task(url, filename, start):
     if sys.platform != "win32":
         raise RuntimeError("Scheduling requires Windows Task Scheduler.")
-    worker_args = subprocess.list2cmdline([
-        str(Path(__file__).resolve()), "--printer", url, "--start-file", filename
-    ])
+    worker_args = ["--printer", url, "--start-file", filename]
+    if not getattr(sys, "frozen", False):
+        worker_args.insert(0, str(Path(__file__).resolve()))
+    worker_args = subprocess.list2cmdline(worker_args)
     task_name = "U1 Print " + start.strftime("%Y-%m-%d %H%M")
 
     def literal(value):
