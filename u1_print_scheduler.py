@@ -64,6 +64,15 @@ Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Princi
     print(f"Task Scheduler entry: {task_name}")
 
 
+def list_print_files(url):
+    entries = moonraker(url, "/server/files/list?root=gcodes")
+    gcodes = (entry for entry in entries if entry["path"].lower().endswith(".gcode"))
+    ordered = sorted(gcodes, key=lambda entry: (
+        -(entry.get("modified") or 0), entry["path"].casefold()
+    ))
+    return [entry["path"] for entry in ordered]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--printer", help="Printer IP or Moonraker URL")
@@ -78,11 +87,7 @@ def main():
         start_print(url, args.start_file)
         return
 
-    files = sorted(
-        (item["path"] for item in moonraker(url, "/server/files/list?root=gcodes")
-         if item["path"].lower().endswith(".gcode")),
-        key=str.casefold,
-    )
+    files = list_print_files(url)
     if not files:
         raise RuntimeError("No uploaded G-code files found. Upload a file in Fluidd first.")
     for index, filename in enumerate(files, 1):
